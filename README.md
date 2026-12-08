@@ -224,7 +224,7 @@ Please refer to the respective projects and manufacturers for their documentatio
 
 ## 📄 License
 
-Add a license suitable to your own hardware designs, documentation, and original code. Bruce Firmware and other incorporated components may have their own licensing requirements.
+MIT 
 
 ---
 

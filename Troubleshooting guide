@@ -1,0 +1,66 @@
+1. Firmware Flashing & Boot Issues
+Board won't enter flash mode / computer doesn't detect it
+The Smoochie V2 is built around the ESP32-S3, which uses native USB. If the board appears “dead” after a failed flash:
+
+Unplug USB and power off completely.
+
+Hold the BOOT button (or the designated G0/BOOT pin on your Smoochie V2 revision — check your PCB silkscreen).
+
+Plug USB back in while still holding BOOT.
+
+The board should enumerate as an ESP32-S3 ROM port. Use the Bruce Web Flasher or esptool to erase and re-flash .
+
+If it still fails, try a different USB data cable (not charge-only), avoid USB hubs, and lower baud rate to 115200.
+
+Correct firmware target for Smoochie V2
+Bruce’s compatibility table lists Smoochiee V2 with CC1101, NRF24, and BadUSB support . Ensure you are flashing a build that explicitly includes the Smoochie V2 board target — do not use a generic ESP32-S3 build, as the pin mappings differ.
+
+2. CC1101 Not Found / RF Issues
+This is the most common issue on Smoochie V2 builds.
+
+“CC1101 not found” error
+Check pin configuration first. Bruce reads pin mappings from brucePins.conf. On Smoochie V2, ensure the CC1101 section matches the board’s actual wiring:
+
+Check both the SD card and LittleFS copies of brucePins.conf — some Bruce versions read one or the other, so keep them identical .
+
+The easiest way to edit: navigate to Files → WebUI on the device, connect via Wi-Fi, log in (admin / bruce), and edit brucePins.conf in the WebUI editor .
+
+Verify module seating and power. Power off, reseat the CC1101 module firmly, and confirm the antenna matches the intended band (e.g., a 433 MHz antenna for 433 MHz experiments).
+
+Force module selection. Go to RF → Config → RF Module and explicitly select CC1101 on SPI (not “M5 Module” or another option). If the error persists, power-cycle the board and try again .
+
+CC1101 conflicts with SD card
+On some ESP32-S3 builds, the CC1101 and SD card share SPI pins. If RF only works intermittently or after mounting the SD card, this is a known class of issue. The fix usually involves ensuring the CC1101 CS pin is pulled high during initialization — check the Bruce firmware source for your specific build or look for a patched checkMISO() in the CC1101 driver . Report the specific Smoochie V2 pin conflict upstream if you encounter it.
+
+3. NRF24 Not Detected
+Follow the same brucePins.conf verification process as CC1101. The NRF24 section must match the Smoochie V2’s SPI wiring.
+
+Confirm the module is a NRF24L01+ (the “+” matters; older non-plus modules may behave differently).
+
+Check power: NRF24 modules are sensitive to 3.3 V supply quality. A weak USB port or noisy power rail can cause intermittent detection.
+
+In Bruce, go to RF → Config → RF Module and select the NRF24 option explicitly.
+
+4. Display / Button Problems
+Screen is blank or colors are inverted
+Some community Smoochie V2 builds use custom display drivers. If you compiled from source with a modified pins_arduino.h (e.g., for an ILI9341 screen), inverted colors and touch issues are known side-effects .
+
+If you’re using the official Smoochie V2 board target, the display configuration should already be correct. If not, re-flash the stock Smoochie V2 build rather than a custom-compiled one.
+
+If you must compile custom, verify TFT_RGB_ORDER and inversion flags against your specific panel datasheet.
+
+Random menu navigation / ghost button presses
+This has been reported on custom ESP32-S3 builds based on Smoochie schematics. The fix is to disable unused button pins by setting them to -1 in the board’s pins_arduino.h and guarding digitalRead() calls in InputHandler() . Only do this if you have modified the firmware source — the official Smoochie V2 build should not exhibit this behavior.
+
+5. Assembly & Hardware Notes
+The Smoochie V2 PCB is surface-mount and requires a hot-air rework station for assembly. If you built the board yourself, reflow issues (bridged pins, cold joints on the ESP32-S3 or module headers) are a common cause of “module not found” errors .
+
+Official PCB files, BOM, and centroid data are available in the Bruce PCBs repository and on PCBWay . Cross-check your assembled board against the official BOM if a module doesn’t power up.
+
+6. Still Stuck?
+Bruce Wiki FAQ: https://wiki.bruce.computer/faq/ — covers IR/RF range issues, module compatibility, and feature availability .
+
+Bruce GitHub Issues: Search for “Smoochie” or “CC1101 not found” — many pin-mapping issues have been reported and resolved by the community.
+
+Bruce Discord: The Smoochie V2 discussion thread explicitly recommends Discord for close-up photos and assembly help .
+
